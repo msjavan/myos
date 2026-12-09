@@ -73,7 +73,7 @@ dialog::backdrop { background: #36252cca; } #details { padding: 0; }
   width: min(100%, 600px);
   margin-inline: auto;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   padding: 7px 12px calc(7px + env(safe-area-inset-bottom));
   background: var(--card);
@@ -121,3 +121,6 @@ html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 #biometric-unlock, #biometric-settings { background: var(--sage); color: var(--olive); }
 #biometric-settings { margin-block: 10px 14px; }
+
+.cbi-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cbi-attention { margin-top: 20px; }

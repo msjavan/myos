@@ -17,6 +17,7 @@ function showLock() {
   query = "next";
   byId("goals-list").replaceChildren();
   byId("answer-list").replaceChildren();
+  byId("cbi-tasks").replaceChildren();
   byId("answer").textContent = "";
   byId("goal-summary").textContent = "";
   byId("editor").close();
@@ -199,6 +200,24 @@ for (const button of prompts) {
   };
 }
 
+function renderCbi(tasks, openTasks) {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const overdue = task => task.due && new Date(task.due + "T00:00:00") < today;
+  const urgent = task => task.priority === "urgent";
+  const goals = tasks.filter(task => task.goal);
+  const format = new Intl.NumberFormat("fa-IR");
+  byId("cbi-open").textContent = format.format(openTasks.length);
+  byId("cbi-urgent").textContent = format.format(openTasks.filter(urgent).length);
+  byId("cbi-overdue").textContent = format.format(openTasks.filter(overdue).length);
+  byId("cbi-goals").textContent = goals.length
+    ? format.format(Math.round(100 * goals.filter(task => task.done).length / goals.length)) + "٪"
+    : "—";
+  const attention = openTasks.filter(task => urgent(task) || overdue(task));
+  byId("cbi-empty").hidden = attention.length > 0;
+  byId("cbi-tasks").replaceChildren(...attention.map(taskRow));
+}
+
 function renderGoals(tasks) {
   const goals = tasks.filter(task => task.goal);
   const done = goals.filter(task => task.done).length;
@@ -272,6 +291,7 @@ function render() {
   byId("empty").textContent = visible.length ? "" : "در این نما کاری وجود ندارد.";
   byId("tasks").replaceChildren(...visible.map(taskRow));
   renderGoals(tasks);
+  renderCbi(tasks, openTasks);
   renderAssistant(openTasks);
   if (byId("details").open) {
     const task = tasks.find(item => item.id === detailId);

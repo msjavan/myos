@@ -35,10 +35,23 @@
   </div>
   <p id="answer" role="status"></p><ul id="answer-list" class="result-list"></ul>
 </section>
+<section id="view-cbi" class="destination" aria-labelledby="cbi-title" hidden>
+  <header class="panel-intro"><h2 id="cbi-title">تحلیل هوشمند کسب‌وکار</h2></header>
+  <dl class="stats cbi-stats">
+    <div><dt>کار باز</dt><dd id="cbi-open"></dd></div>
+    <div data-tone="urgent"><dt>کار فوری</dt><dd id="cbi-urgent"></dd></div>
+    <div data-tone="urgent"><dt>مهلت گذشته</dt><dd id="cbi-overdue"></dd></div>
+    <div data-tone="high"><dt>پیشرفت اهداف</dt><dd id="cbi-goals"></dd></div>
+  </dl>
+  <h2 class="cbi-attention">کارهای نیازمند توجه</h2>
+  <p id="cbi-empty" class="empty-note" hidden>کار فوری یا مهلت‌گذشته‌ای ندارید.</p>
+  <ul id="cbi-tasks" class="result-list"></ul>
+</section>
 <nav class="dock" aria-label="ناوبری اصلی">
   <button type="button" data-view="today" aria-controls="view-today" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H15v-6H9v6H3Z"/></svg><span>امروز</span></button>
   <button type="button" data-view="goals" aria-controls="view-goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 8-8m-1-3v4h4"/></svg><span>اهداف</span></button>
   <button type="button" data-view="assistant" aria-controls="view-assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3c0 5-2 7-7 8 5 1 7 3 7 8 1-5 3-7 8-8-5-1-7-3-8-8Zm9 11c0 3-1 4-4 5 3 0 4 1 4 4 1-3 2-4 5-4-3-1-4-2-5-5Z"/></svg><span>دستیار</span></button>
+  <button type="button" data-view="cbi" aria-controls="view-cbi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16M7 15l4-5 4 2 5-7"/></svg><span>CBI</span></button>
 </nav>
 <dialog id="details" aria-labelledby="detail-title">
   <header class="detail-bar"><strong>جزئیات کار</strong><form method="dialog"><button>بازگشت</button></form></header>
