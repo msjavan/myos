@@ -1,4 +1,4 @@
-﻿{
+{
   "id": "./",
   "name": "دانا",
   "short_name": "دانا",
@@ -7,8 +7,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "theme_color": "#211e40",
-  "background_color": "#f5f1e8",
+  "theme_color": "#faf5ed",
+  "background_color": "#faf5ed",
   "icons": [
     {
       "src": "./icon-192.png",
