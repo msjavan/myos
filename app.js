@@ -122,9 +122,11 @@ byId("biometric-settings").onclick = async () => {
     });
     updateBiometricControls();
     status(removing ? "ورود با گوشی غیرفعال شد." : "ورود با گوشی فعال شد.");
-  } catch {
+  } catch (error) {
     status(removing ? "غیرفعال‌سازی انجام نشد. قفل را دوباره باز کنید و تلاش کنید." :
-      "فعال‌سازی انجام نشد. این قابلیت به پشتیبانی گوشی و مدیر گذرواژه از WebAuthn PRF نیاز دارد.");
+      error.message === "PRF unavailable" ? "گوشی تأیید شد، اما مدیر گذرواژه کلید PRF لازم برای باز کردن داده‌های دانا را برنگرداند." :
+      error.name === "NotAllowedError" ? "تأیید گوشی کامل نشد یا لغو شد. دوباره امتحان کنید." :
+      "ثبت ورود با گوشی انجام نشد. دوباره تلاش کنید.");
   } finally { busy = false; }
 };
 async function save(change) {
@@ -346,4 +348,72 @@ byId("capture").onsubmit = async event => {
 byId("lock").onclick = () => { if (!busy) { showLock(); status(""); byId("password").focus(); } };
 byId("date").textContent = new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"full"}).format();
 showLock();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => status("آماده‌سازی استفادهٔ آفلاین انجام نشد."));
+const updateCheck = byId("check-update");
+const updateApply = byId("apply-update");
+const updateMessage = message => { byId("update-status").textContent = message; };
+let updating = false;
+let applyingUpdate = false;
+
+if ("serviceWorker" in navigator) {
+  const workers = navigator.serviceWorker;
+  const registration = workers.register("./sw.js", {updateViaCache:"none"});
+  function showWaiting(reg) {
+    updateApply.hidden = !reg.waiting;
+    if (reg.waiting) updateMessage("نسخهٔ جدید آماده است.");
+    return Boolean(reg.waiting);
+  }
+  registration.then(reg => {
+    updateCheck.disabled = false;
+    showWaiting(reg);
+    function watch(worker) {
+      worker?.addEventListener("statechange", () => {
+        if (worker.state === "installed") showWaiting(reg);
+        if (worker.state === "redundant" && !reg.waiting && !reg.installing)
+          updateMessage("آماده‌سازی نسخهٔ جدید انجام نشد.");
+      });
+    }
+    watch(reg.installing);
+    reg.addEventListener("updatefound", () => watch(reg.installing));
+
+    async function checkUpdate(manual = false) {
+      if (updating || applyingUpdate || showWaiting(reg)) return;
+      updating = true;
+      updateCheck.disabled = true;
+      if (manual) updateMessage("در حال بررسی نسخه…");
+      try {
+        await reg.update();
+        if (!showWaiting(reg) && manual) {
+          updateMessage(reg.installing ? "در حال دریافت فایل‌های نسخهٔ جدید…" : "نسخهٔ فعلی به‌روز است.");
+        }
+      } catch {
+        if (manual) updateMessage("بررسی نسخه انجام نشد. اتصال اینترنت را بررسی کنید.");
+      } finally {
+        updating = false;
+        updateCheck.disabled = false;
+      }
+    }
+    updateCheck.onclick = () => checkUpdate(true);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") checkUpdate();
+    });
+    checkUpdate();
+
+    updateApply.onclick = () => {
+      if (!reg.waiting || applyingUpdate || busy) return;
+      applyingUpdate = true;
+      updateApply.disabled = true;
+      updateMessage("در حال اعمال نسخهٔ جدید…");
+      reg.waiting.postMessage({type:"APPLY_UPDATE"});
+      setTimeout(() => {
+        applyingUpdate = false;
+        updateApply.disabled = false;
+        if (!showWaiting(reg)) updateMessage("نسخهٔ جدید با باز کردن دوبارهٔ دانا بارگذاری می‌شود.");
+      }, 10000);
+    };
+    workers.addEventListener("controllerchange", () => {
+      if (applyingUpdate) location.reload();
+    });
+  }).catch(() => updateMessage("سرویس به‌روزرسانی در دسترس نیست."));
+} else {
+  updateMessage("این مرورگر از به‌روزرسانی برنامه پشتیبانی نمی‌کند.");
+}

@@ -26,7 +26,8 @@
   const biometricAvailable = () => Boolean(window.PublicKeyCredential && navigator.credentials);
   async function biometricKey(credential, salt, id) {
     const secret = credential?.getClientExtensionResults().prf?.results?.first;
-    if (!secret || credential.id !== id) throw new Error("Missing PRF result");
+    if (!secret) throw new Error("PRF unavailable");
+    if (credential.id !== id) throw new Error("Credential ID mismatch");
     const material = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveKey"]);
     return crypto.subtle.deriveKey({
       name: "HKDF", hash: "SHA-256", salt, info: utf8.encode("Dana biometric key wrapping v1")
@@ -51,9 +52,9 @@
       extensions: {prf:{eval:{first:salt}}}
     }});
     const prf = created?.getClientExtensionResults().prf;
-    if (!prf?.enabled) throw new Error("PRF unavailable");
+    if (!created) throw new Error("Credential creation failed");
     const id = encode(new Uint8Array(created.rawId));
-    const credential = prf.results?.first ? created : await requestCredential(id, salt);
+    const credential = prf?.results?.first ? created : await requestCredential(id, salt);
     const wrappingKey = await biometricKey(credential, salt, created.id);
     const iv = random(12);
     const wrapped = await crypto.subtle.wrapKey("raw", key, wrappingKey, {name:"AES-GCM", iv});
