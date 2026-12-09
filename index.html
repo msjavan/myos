@@ -1,7 +1,8 @@
-<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#faf5ed"><title>دانا · امروز</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"><link rel="stylesheet" href="./style.css"><main><header class="masthead">
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#faf5ed"><title>دانا · امروز</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.png"><link rel="stylesheet" href="./style.css"><main><header class="masthead">
   <div class="brand-bar"><h1>دانا <span aria-hidden="true">✧</span></h1>
   <button id="lock" type="button" hidden>قفل داده‌ها</button>
 </div><img class="courtyard" src="./courtyard.svg" width="600" height="235" alt=""></header><p id="status" role="status"></p><form id="unlock"><h2 id="lock-title"></h2><p>گذرواژه فقط برای باز کردن داده در همین مرورگر است. بازیابی گذرواژه وجود ندارد.</p><label>گذرواژه<input id="password" type="password" required></label><label id="confirm-label">تکرار گذرواژه<input id="confirm" type="password" autocomplete="new-password"></label><button>باز کردن دانا</button></form><div id="work" hidden>
+<div id="view-today">
 <section class="today">
   <div class="today-title"><h2>امروز با دانا</h2><p id="date"></p></div>
   <dl class="stats">
@@ -14,6 +15,29 @@
 <section class="inbox"><h2>صندوق کارها</h2><form id="capture"><label for="title">کار تازه</label><div><input id="title" required maxlength="160"><button>افزودن</button></div></form><label for="filter">نمایش کارها</label>
 <select id="filter"><option value="open">باز</option><option value="done">انجام‌شده</option><option value="all">همه</option></select>
 <p id="empty" class="muted"></p><ul id="tasks"></ul>
+</section>
+</div>
+<section id="view-goals" class="destination" aria-labelledby="goals-title" hidden>
+  <header class="panel-intro"><span class="emblem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 8-8m-1-3v4h4"/></svg></span><h2 id="goals-title">اهداف من</h2></header>
+  <div class="goal-progress"><label for="goal-progress">پیشرفت اهداف</label><strong id="goal-summary"></strong><progress id="goal-progress" value="0" max="1"></progress></div>
+  <ul id="goals-list" class="result-list"></ul>
+  <p id="goals-empty" class="empty-note">برای پیگیری یک کار به‌عنوان هدف، جزئیات آن را باز کنید و «افزودن به اهداف» را بزنید.</p>
+</section>
+<section id="view-assistant" class="destination" aria-labelledby="assistant-title" hidden>
+  <header class="panel-intro"><span class="emblem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3c0 5-2 7-7 8 5 1 7 3 7 8 1-5 3-7 8-8-5-1-7-3-8-8Zm9 11c0 3-1 4-4 5 3 0 4 1 4 4 1-3 2-4 5-4-3-1-4-2-5-5Z"/></svg></span><h2 id="assistant-title">دستیار دانا</h2></header>
+  <p class="assistant-intro">کارهای همین دستگاه را با هم مرور کنیم.</p>
+  <div class="prompts" aria-label="پرسش‌های آماده">
+    <button type="button" data-query="next" aria-pressed="true">از کجا شروع کنم؟</button>
+    <button type="button" data-query="urgent" aria-pressed="false">چه کارهایی فوری‌اند؟</button>
+    <button type="button" data-query="due" aria-pressed="false">کدام کارها سررسید دارند؟</button>
+  </div>
+  <p id="answer" role="status"></p><ul id="answer-list" class="result-list"></ul>
+</section>
+<nav class="dock" aria-label="ناوبری اصلی">
+  <button type="button" data-view="today" aria-controls="view-today" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10H15v-6H9v6H3Z"/></svg><span>امروز</span></button>
+  <button type="button" data-view="goals" aria-controls="view-goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 8-8m-1-3v4h4"/></svg><span>اهداف</span></button>
+  <button type="button" data-view="assistant" aria-controls="view-assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3c0 5-2 7-7 8 5 1 7 3 7 8 1-5 3-7 8-8-5-1-7-3-8-8Zm9 11c0 3-1 4-4 5 3 0 4 1 4 4 1-3 2-4 5-4-3-1-4-2-5-5Z"/></svg><span>دستیار</span></button>
+</nav>
 <dialog id="details" aria-labelledby="detail-title">
   <header class="detail-bar"><strong>جزئیات کار</strong><form method="dialog"><button>بازگشت</button></form></header>
   <div class="detail-body">
@@ -21,6 +45,7 @@
     <dl class="detail-meta"><div><dt>وضعیت</dt><dd id="detail-state"></dd></div><div><dt>سررسید</dt><dd id="detail-due"></dd></div></dl>
     <p id="detail-status" role="status"></p>
     <button id="detail-toggle" type="button"></button>
+    <button id="goal-toggle" type="button">افزودن به اهداف</button>
     <button id="detail-edit" type="button">ویرایش کار</button>
   </div>
 </dialog>
@@ -31,4 +56,4 @@
 <label>سررسید <input id="edit-due" type="date"></label>
 <p id="edit-status" role="status"></p>
 <div><button>ذخیره</button><button type="button" id="edit-cancel">انصراف</button></div>
-</form></dialog></section></div></main><script src="./vault.js" defer></script><script src="./app.js" defer></script></html>
+</form></dialog></div></main><script src="./vault.js" defer></script><script src="./app.js" defer></script></html>

@@ -13,6 +13,12 @@ function status(message) { byId("status").textContent = message; }
 function readRecord() { return JSON.parse(localStorage.getItem(vaultId) || "null"); }
 function showLock() {
   session = undefined;
+  selectView("today");
+  query = "next";
+  byId("goals-list").replaceChildren();
+  byId("answer-list").replaceChildren();
+  byId("answer").textContent = "";
+  byId("goal-summary").textContent = "";
   byId("editor").close();
   byId("details").close();
   byId("lock").hidden = true;
@@ -112,11 +118,97 @@ function showDetails(task) {
   byId("detail-title").textContent = task.title;
   byId("detail-priority").textContent = priorities[task.priority] || "عادی";
   byId("detail-hero").dataset.tone = task.priority || "medium";
+  byId("goal-toggle").textContent = task.goal ? "برداشتن از اهداف" : "افزودن به اهداف";
   byId("detail-state").textContent = task.done ? "انجام‌شده" : "باز";
   byId("detail-due").textContent = taskDue(task) || "تعیین نشده";
   byId("detail-toggle").textContent = task.done ? "بازگشایی کار" : "ثبت به‌عنوان انجام‌شده";
   byId("detail-status").textContent = "";
   if (!byId("details").open) byId("details").showModal();
+}
+
+const navigation = [...document.querySelectorAll(".dock button")];
+const prompts = [...document.querySelectorAll(".prompts button")];
+let query = "next";
+
+function selectView(name) {
+  for (const button of navigation) {
+    const active = button.dataset.view === name;
+    byId(button.getAttribute("aria-controls")).hidden = !active;
+    if (active) {
+      button.setAttribute("aria-current", "page");
+      document.title = "دانا · " + button.textContent.trim();
+    } else {
+      button.removeAttribute("aria-current");
+    }
+  }
+  document.querySelector(".courtyard").hidden = name !== "today";
+  window.scrollTo(0, 0);
+}
+
+for (const button of navigation) {
+  button.onclick = () => selectView(button.dataset.view);
+}
+for (const button of prompts) {
+  button.onclick = () => {
+    query = button.dataset.query;
+    render();
+  };
+}
+
+function renderGoals(tasks) {
+  const goals = tasks.filter(task => task.goal);
+  const done = goals.filter(task => task.done).length;
+  const number = new Intl.NumberFormat("fa-IR");
+  byId("goal-summary").textContent = number.format(done) + " از " + number.format(goals.length) + " انجام شده";
+  byId("goal-progress").max = goals.length || 1;
+  byId("goal-progress").value = done;
+  byId("goals-empty").hidden = goals.length > 0;
+  byId("goals-list").replaceChildren(...goals.map(taskRow));
+}
+
+function renderAssistant(openTasks) {
+  let matches;
+  let message;
+  if (query === "due") {
+    matches = openTasks.filter(task => taskDue(task)).sort((a,b) => a.due.localeCompare(b.due));
+    message = matches.length ? "از نزدیک‌ترین سررسید شروع کنید." : "کار بازی با سررسید ثبت‌شده ندارید.";
+  } else if (query === "urgent") {
+    matches = openTasks.filter(task => task.priority === "urgent");
+    message = matches.length ? "این کارهای فوری هنوز باز هستند." : "کار فوریِ بازی ندارید.";
+  } else {
+    matches = openTasks.slice(0, 1);
+    message = matches.length ? "با توجه به اولویت و سررسید، از این کار شروع کنید." : "برای شروع، یک کار در بخش «امروز» ثبت کنید.";
+  }
+  for (const button of prompts) {
+    button.setAttribute("aria-pressed", String(button.dataset.query === query));
+  }
+  byId("answer").textContent = message;
+  byId("answer-list").replaceChildren(...matches.map(taskRow));
+}
+
+function taskRow(task) {
+  const row = document.createElement("li");
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = "task-card";
+  card.dataset.tone = task.priority || "medium";
+  const label = document.createElement("span");
+  label.className = "task-label";
+  const title = document.createElement("strong");
+  title.textContent = task.title;
+  const due = document.createElement("small");
+  due.textContent = taskDue(task) || (task.done ? "انجام‌شده" : "بدون سررسید");
+  const priority = document.createElement("span");
+  priority.className = "priority";
+  priority.textContent = priorities[task.priority] || "عادی";
+  const arrow = document.createElement("span");
+  arrow.textContent = "‹";
+  arrow.setAttribute("aria-hidden","true");
+  label.append(title,due);
+  card.append(label,priority,arrow);
+  card.onclick = () => showDetails(task);
+  row.append(card);
+  return row;
 }
 
 function render() {
@@ -134,30 +226,9 @@ function render() {
   const filter = byId("filter").value;
   const visible = tasks.filter(task => filter === "all" || Boolean(task.done) === (filter === "done"));
   byId("empty").textContent = visible.length ? "" : "در این نما کاری وجود ندارد.";
-  byId("tasks").replaceChildren(...visible.map(task => {
-    const row = document.createElement("li");
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "task-card";
-    card.dataset.tone = task.priority || "medium";
-    const label = document.createElement("span");
-    label.className = "task-label";
-    const title = document.createElement("strong");
-    title.textContent = task.title;
-    const due = document.createElement("small");
-    due.textContent = taskDue(task) || (task.done ? "انجام‌شده" : "بدون سررسید");
-    const priority = document.createElement("span");
-    priority.className = "priority";
-    priority.textContent = priorities[task.priority] || "عادی";
-    const arrow = document.createElement("span");
-    arrow.textContent = "‹";
-    arrow.setAttribute("aria-hidden","true");
-    label.append(title,due);
-    card.append(label,priority,arrow);
-    card.onclick = () => showDetails(task);
-    row.append(card);
-    return row;
-  }));
+  byId("tasks").replaceChildren(...visible.map(taskRow));
+  renderGoals(tasks);
+  renderAssistant(openTasks);
   if (byId("details").open) {
     const task = tasks.find(item => item.id === detailId);
     if (task) showDetails(task);
@@ -167,6 +238,12 @@ function render() {
 byId("detail-toggle").onclick = async () => {
   const id = detailId;
   if (!await save(items => items.map(item => item.id === id ? {...item,done:!item.done} : item))) {
+    byId("detail-status").textContent = byId("status").textContent;
+  }
+};
+byId("goal-toggle").onclick = async () => {
+  const id = detailId;
+  if (!await save(items => items.map(item => item.id === id ? {...item, goal: !item.goal} : item))) {
     byId("detail-status").textContent = byId("status").textContent;
   }
 };
