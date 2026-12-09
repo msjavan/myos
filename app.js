@@ -5,6 +5,7 @@ let session;
 let record;
 let busy = false;
 let editingId;
+let detailId;
 const priorities = {urgent:"فوری", high:"مهم", medium:"عادی"};
 const priorityRank = {urgent:0, high:1, medium:2};
 const persianDate = new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium"});
@@ -13,6 +14,11 @@ function readRecord() { return JSON.parse(localStorage.getItem(vaultId) || "null
 function showLock() {
   session = undefined;
   byId("editor").close();
+  byId("details").close();
+  byId("lock").hidden = true;
+  byId("detail-title").textContent = "";
+  byId("detail-due").textContent = "";
+  detailId = undefined;
   byId("edit-form").reset();
   editingId = undefined;
   byId("work").hidden = true;
@@ -61,6 +67,7 @@ byId("unlock").onsubmit = async event => {
     byId("unlock").reset();
     byId("unlock").hidden = true;
     byId("work").hidden = false;
+    byId("lock").hidden = false;
     render();
   } catch {
     showLock();
@@ -95,37 +102,78 @@ function openEditor(task) {
   byId("edit-status").textContent = "";
   byId("editor").showModal();
 }
+function taskDue(task) {
+  const date = task.due && new Date(task.due + "T12:00:00");
+  return date && Number.isFinite(date.getTime()) ? persianDate.format(date) : "";
+}
+
+function showDetails(task) {
+  detailId = task.id;
+  byId("detail-title").textContent = task.title;
+  byId("detail-priority").textContent = priorities[task.priority] || "عادی";
+  byId("detail-hero").dataset.tone = task.priority || "medium";
+  byId("detail-state").textContent = task.done ? "انجام‌شده" : "باز";
+  byId("detail-due").textContent = taskDue(task) || "تعیین نشده";
+  byId("detail-toggle").textContent = task.done ? "بازگشایی کار" : "ثبت به‌عنوان انجام‌شده";
+  byId("detail-status").textContent = "";
+  if (!byId("details").open) byId("details").showModal();
+}
+
 function render() {
   const tasks = [...session.tasks].sort(compareTasks);
+  const openTasks = tasks.filter(task => !task.done);
+  const number = new Intl.NumberFormat("fa-IR");
+  byId("urgent-count").textContent = number.format(openTasks.filter(task => task.priority === "urgent").length);
+  byId("high-count").textContent = number.format(openTasks.filter(task => task.priority === "high").length);
+  byId("open-count").textContent = number.format(openTasks.length);
+  const next = openTasks[0];
+  byId("next").disabled = !next;
+  byId("next").textContent = next ? next.title : "هنوز کاری برای پیگیری ندارید.";
+  byId("next").onclick = next ? () => showDetails(next) : null;
+
   const filter = byId("filter").value;
   const visible = tasks.filter(task => filter === "all" || Boolean(task.done) === (filter === "done"));
-  byId("next").textContent = tasks.find(task => !task.done)?.title || "هنوز کاری برای پیگیری ندارید.";
   byId("empty").textContent = visible.length ? "" : "در این نما کاری وجود ندارد.";
   byId("tasks").replaceChildren(...visible.map(task => {
     const row = document.createElement("li");
-    const label = document.createElement("div");
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "task-card";
+    card.dataset.tone = task.priority || "medium";
+    const label = document.createElement("span");
     label.className = "task-label";
     const title = document.createElement("strong");
     title.textContent = task.title;
-    const details = document.createElement("small");
-    const due = task.due && new Date(task.due + "T12:00:00");
-    details.textContent = [priorities[task.priority] || "عادی",
-      due && Number.isFinite(due.getTime()) ? persianDate.format(due) : ""].filter(Boolean).join(" · ");
-    label.append(title,details);
-    const action = document.createElement("button");
-    action.type = "button";
-    action.textContent = task.done ? "بازگشایی" : "انجام شد";
-    action.setAttribute("aria-label",action.textContent + " — " + task.title);
-    action.onclick = () => save(items => items.map(item => item.id === task.id ? {...item,done:!item.done} : item));
-    const edit = document.createElement("button");
-    edit.type = "button";
-    edit.textContent = "ویرایش";
-    edit.setAttribute("aria-label","ویرایش — " + task.title);
-    edit.onclick = () => openEditor(task);
-    row.append(label,edit,action);
+    const due = document.createElement("small");
+    due.textContent = taskDue(task) || (task.done ? "انجام‌شده" : "بدون سررسید");
+    const priority = document.createElement("span");
+    priority.className = "priority";
+    priority.textContent = priorities[task.priority] || "عادی";
+    const arrow = document.createElement("span");
+    arrow.textContent = "‹";
+    arrow.setAttribute("aria-hidden","true");
+    label.append(title,due);
+    card.append(label,priority,arrow);
+    card.onclick = () => showDetails(task);
+    row.append(card);
     return row;
   }));
+  if (byId("details").open) {
+    const task = tasks.find(item => item.id === detailId);
+    if (task) showDetails(task);
+  }
 }
+
+byId("detail-toggle").onclick = async () => {
+  const id = detailId;
+  if (!await save(items => items.map(item => item.id === id ? {...item,done:!item.done} : item))) {
+    byId("detail-status").textContent = byId("status").textContent;
+  }
+};
+byId("detail-edit").onclick = () => {
+  const task = session?.tasks.find(item => item.id === detailId);
+  if (task) openEditor(task);
+};
 byId("filter").onchange = render;
 byId("edit-cancel").onclick = () => byId("editor").close();
 byId("editor").addEventListener("close", () => {
