@@ -124,3 +124,7 @@ html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 .cbi-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cbi-attention { margin-top: 20px; }
+
+.brand-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+#open-mobile-settings { background: transparent; color: var(--plum); }
+#open-mobile-settings[aria-current] { background: var(--rose); }

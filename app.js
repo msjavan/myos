@@ -81,6 +81,8 @@ byId("unlock").onsubmit = async event => {
 function updateBiometricControls() {
   const available = DanaVault.biometricAvailable();
   byId("biometric-unlock").hidden = !available || !record?.biometric;
+  byId("open-mobile-settings").hidden = !session;
+  byId("biometric-unavailable").hidden = available || Boolean(record?.biometric);
   byId("biometric-settings").hidden = !session || (!available && !record?.biometric);
   byId("biometric-settings").textContent = record?.biometric ? "غیرفعال کردن ورود با گوشی" : "فعال‌سازی ورود با اثر انگشت یا چهره";
 }
@@ -171,7 +173,7 @@ function showDetails(task) {
   if (!byId("details").open) byId("details").showModal();
 }
 
-const navigation = [...document.querySelectorAll(".dock button")];
+const navigation = [...document.querySelectorAll(".dock button, #open-mobile-settings")];
 const prompts = [...document.querySelectorAll(".prompts button")];
 let query = "next";
 
@@ -205,15 +207,17 @@ function renderCbi(tasks, openTasks) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const overdue = task => task.due && new Date(task.due + "T00:00:00") < today;
   const urgent = task => task.priority === "urgent";
+  const high = task => task.priority === "high";
   const goals = tasks.filter(task => task.goal);
   const format = new Intl.NumberFormat("fa-IR");
   byId("cbi-open").textContent = format.format(openTasks.length);
   byId("cbi-urgent").textContent = format.format(openTasks.filter(urgent).length);
+  byId("cbi-high").textContent = format.format(openTasks.filter(high).length);
   byId("cbi-overdue").textContent = format.format(openTasks.filter(overdue).length);
   byId("cbi-goals").textContent = goals.length
     ? format.format(Math.round(100 * goals.filter(task => task.done).length / goals.length)) + "٪"
     : "—";
-  const attention = openTasks.filter(task => urgent(task) || overdue(task));
+  const attention = openTasks.filter(task => urgent(task) || high(task) || overdue(task));
   byId("cbi-empty").hidden = attention.length > 0;
   byId("cbi-tasks").replaceChildren(...attention.map(taskRow));
 }
