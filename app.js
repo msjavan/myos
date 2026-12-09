@@ -39,9 +39,10 @@ function showLock() {
   byId("confirm-label").hidden = Boolean(record);
   byId("confirm").required = !record;
   byId("unlock").hidden = false;
+  updateBiometricControls();
 }
 async function write(tasks, current) {
-  const sealed = await DanaVault.seal(tasks,current.key,current.salt);
+  const sealed = {...await DanaVault.seal(tasks,current.key,current.salt), biometric: record?.biometric};
   localStorage.setItem(vaultId,JSON.stringify(sealed));
   record = sealed;
   current.tasks = tasks;
@@ -70,14 +71,57 @@ byId("unlock").onsubmit = async event => {
       record = readRecord();
     });
     if (!session) return;
-    byId("unlock").reset();
-    byId("unlock").hidden = true;
-    byId("work").hidden = false;
-    byId("lock").hidden = false;
-    render();
+    showWork();
   } catch {
     showLock();
     status("باز کردن داده‌ها ممکن نشد. گذرواژه و فضای ذخیرهٔ مرورگر را بررسی کنید.");
+  } finally { busy = false; }
+};
+function updateBiometricControls() {
+  const available = DanaVault.biometricAvailable();
+  byId("biometric-unlock").hidden = !available || !record?.biometric;
+  byId("biometric-settings").hidden = !session || (!available && !record?.biometric);
+  byId("biometric-settings").textContent = record?.biometric ? "غیرفعال کردن ورود با گوشی" : "فعال‌سازی ورود با اثر انگشت یا چهره";
+}
+function showWork() {
+  byId("unlock").reset();
+  byId("unlock").hidden = true;
+  byId("work").hidden = false;
+  byId("lock").hidden = false;
+  updateBiometricControls();
+  render();
+}
+byId("biometric-unlock").onclick = async () => {
+  if (busy || session || !record?.biometric) return;
+  busy = true;
+  status("");
+  try {
+    const unlocked = await DanaVault.openBiometric(record);
+    if (JSON.stringify(readRecord()) !== JSON.stringify(record)) throw new Error("Vault changed");
+    session = unlocked;
+    showWork();
+  } catch {
+    showLock();
+    status("باز کردن قفل با گوشی انجام نشد. دوباره امتحان کنید یا گذرواژه را وارد کنید.");
+  } finally { busy = false; }
+};
+byId("biometric-settings").onclick = async () => {
+  if (busy || !session) return;
+  busy = true;
+  const removing = Boolean(record.biometric);
+  try {
+    const biometric = removing ? undefined : await DanaVault.enroll(session.key);
+    await navigator.locks.request(vaultId, () => {
+      if (JSON.stringify(readRecord()) !== JSON.stringify(record)) throw new Error("Vault changed");
+      const updated = {...record, biometric};
+      localStorage.setItem(vaultId, JSON.stringify(updated));
+      record = updated;
+    });
+    updateBiometricControls();
+    status(removing ? "ورود با گوشی غیرفعال شد." : "ورود با گوشی فعال شد.");
+  } catch {
+    status(removing ? "غیرفعال‌سازی انجام نشد. قفل را دوباره باز کنید و تلاش کنید." :
+      "فعال‌سازی انجام نشد. این قابلیت به پشتیبانی گوشی و مدیر گذرواژه از WebAuthn PRF نیاز دارد.");
   } finally { busy = false; }
 };
 async function save(change) {

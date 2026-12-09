@@ -118,3 +118,6 @@ dialog::backdrop { background: #36252cca; } #details { padding: 0; }
 .prompts button[aria-pressed="true"] { border-color: var(--plum); color: var(--plum); background: #f4e8eb; font-weight: bold; }
 #goal-toggle { width: 100%; margin-top: 8px; background: var(--sage); color: var(--olive); }
 html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+
+#biometric-unlock, #biometric-settings { background: var(--sage); color: var(--olive); }
+#biometric-settings { margin-block: 10px 14px; }
